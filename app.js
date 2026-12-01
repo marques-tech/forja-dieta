@@ -4,7 +4,6 @@
   const THEME_KEY = 'forja_dieta_theme_v1';
   const API_SESSION_KEY = 'forja_gemini_key';
 
-  // Daily micronutrient reference targets (adult male vitality focus)
   const MICRO_TARGETS = [
     { key: 'zinc', label: 'Zinco', unit: 'mg', target: 15, hint: 'carne vermelha ou fígado' },
     { key: 'magnesium', label: 'Magnésio', unit: 'mg', target: 420, hint: 'abacate, banana ou castanha-do-pará' },
@@ -13,6 +12,35 @@
     { key: 'potassium', label: 'Potássio', unit: 'mg', target: 3400, hint: 'batata-doce, inhame, banana ou abacate' },
     { key: 'vitC', label: 'Vitamina C', unit: 'mg', target: 90, hint: 'laranja, mamão, morango ou abacaxi' },
     { key: 'vitD', label: 'Vitamina D', unit: 'UI', target: 600, hint: 'salmão, sardinha, ovos (+ sol diário)' },
+  ];
+
+  const DHT_HABITS = [
+    { id: 'sol', name: 'Sol matinal (15–30 min)', detail: 'Vitamina D endógena e ritmo circadiano', tag: 'Vit D + T' },
+    { id: 'sono', name: 'Sono profundo (7h30–8h+)', detail: 'Pico noturno de síntese de Testo e DHT', tag: 'Base hormonal' },
+    { id: 'gordura-boa', name: 'Gorduras naturais + colesterol', detail: 'Ovos inteiros, carne vermelha ou manteiga (matéria-prima hormonal)', tag: '5α-redutase' },
+    { id: 'zero-alcool', name: 'Zero álcool e ultraprocessados', detail: 'Evita aromatização e queda aguda de T/DHT', tag: 'Proteção' },
+    { id: 'hidratacao', name: 'Água + eletrólitos (sal integral)', detail: 'Volume sanguíneo, treino e recuperação', tag: 'Performance' },
+    { id: 'estresse', name: 'Controle de estresse / respiração', detail: 'Reduz cortisol, que compete com a testosterona', tag: 'Anti-cortisol' },
+  ];
+
+  const SPORTS_CATALOG = {
+    musculacao: { label: 'Musculação / Força', kcalPerMin: 6.5, dhtWeight: 1.0, badge: 'Alto DHT' },
+    sprints: { label: 'Sprints / HIIT', kcalPerMin: 11.0, dhtWeight: 1.0, badge: 'Alto DHT' },
+    lutas: { label: 'Luta / Jiu-Jitsu / Boxe', kcalPerMin: 9.5, dhtWeight: 1.0, badge: 'Alto DHT' },
+    futebol: { label: 'Futebol / Esporte coletivo', kcalPerMin: 8.0, dhtWeight: 0.8, badge: 'Bom estímulo' },
+    corrida: { label: 'Corrida / Cardio', kcalPerMin: 9.0, dhtWeight: 0.7, badge: 'Cardio' },
+    natacao: { label: 'Natação / Ciclismo', kcalPerMin: 8.0, dhtWeight: 0.75, badge: 'Cardio' },
+    caminhada: { label: 'Caminhada', kcalPerMin: 4.0, dhtWeight: 0.5, badge: 'Ativo' },
+  };
+
+  const SUPPLEMENTS_CATALOG = [
+    { id: 'creatina', name: 'Creatina Monohidratada (5g)', detail: 'Força, ATP e suporte clássico à razão DHT/Testo', tag: 'DHT + Força', micros: {} },
+    { id: 'zinco', name: 'Zinco Quelado (15–30mg)', detail: 'Cofator direto da testosterona e 5α-redutase', tag: '+15mg Zn', micros: { zinc: 15 } },
+    { id: 'magnesio', name: 'Magnésio Bisglicinato / Dimalato', detail: 'Melhora sono profundo e testosterona livre', tag: '+200mg Mg', micros: { magnesium: 200 } },
+    { id: 'vitd3', name: 'Vitamina D3 + K2 (2000 UI)', detail: 'Suporte endócrino quando pega pouco sol', tag: '+2000 UI', micros: { vitD: 2000 } },
+    { id: 'boro', name: 'Boro (3–6mg)', detail: 'Auxilia na redução de SHBG (mais T livre)', tag: 'T Livre', micros: {} },
+    { id: 'ashwagandha', name: 'Ashwagandha KSM-66 (300–600mg)', detail: 'Adaptógeno focado em reduzir cortisol', tag: 'Cortisol', micros: {} },
+    { id: 'omega3', name: 'Ômega-3 EPA/DHA (2g)', detail: 'Saúde vascular e recuperação muscular', tag: 'Saúde', micros: {} },
   ];
 
   function toIso(date) {
@@ -33,7 +61,7 @@
 
   const defaultState = {
     profile: {
-      sex: 'male', // ready for 'female' in future
+      sex: 'male',
       age: 26,
       height: 178,
       weight: 78,
@@ -50,6 +78,9 @@
         { id: 'seed-5', foodId: 'laranja', grams: 150, status: 'planned' },
       ],
     },
+    dhtLogs: {},     // { [isoDate]: string[] }
+    sportLogs: {},   // { [isoDate]: [{ id, type, minutes }] }
+    suppLogs: {},    // { [isoDate]: string[] }
     lastDietPlan: null,
   };
 
@@ -64,7 +95,15 @@
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (parsed && parsed.profile && parsed.logs) return parsed;
+        if (parsed && parsed.profile && parsed.logs) {
+          return {
+            ...defaultState,
+            ...parsed,
+            dhtLogs: parsed.dhtLogs || {},
+            sportLogs: parsed.sportLogs || {},
+            suppLogs: parsed.suppLogs || {},
+          };
+        }
       }
     } catch (_) {}
     return JSON.parse(JSON.stringify(defaultState));
@@ -94,8 +133,46 @@
     document.getElementById('ai-label').textContent = hasKey ? 'Gemini IA' : 'IA Local';
   }
 
-  // Biometric & Target Calculations (Katch-McArdle using BF%)
-  function computeTargets(profile) {
+  // Sport helpers
+  function getDaySports(isoDate) {
+    return state.sportLogs[isoDate] || [];
+  }
+
+  function getDaySportStats(isoDate) {
+    const list = getDaySports(isoDate);
+    let minutes = 0;
+    let kcal = 0;
+    let weightedMinutes = 0;
+    list.forEach((s) => {
+      const meta = SPORTS_CATALOG[s.type] || SPORTS_CATALOG.musculacao;
+      const mins = Number(s.minutes) || 0;
+      minutes += mins;
+      kcal += Math.round(mins * meta.kcalPerMin);
+      weightedMinutes += mins * meta.dhtWeight;
+    });
+    return { count: list.length, minutes, kcal, weightedMinutes };
+  }
+
+  // Supplements micronutrient contribution
+  function getDaySupps(isoDate) {
+    return state.suppLogs[isoDate] || [];
+  }
+
+  function sumSupplementMicros(isoDate) {
+    const ids = getDaySupps(isoDate);
+    const totals = { zinc: 0, magnesium: 0, vitB12: 0, iron: 0, potassium: 0, vitC: 0, vitD: 0 };
+    ids.forEach((id) => {
+      const s = SUPPLEMENTS_CATALOG.find((x) => x.id === id);
+      if (!s || !s.micros) return;
+      Object.keys(s.micros).forEach((k) => {
+        totals[k] = (totals[k] || 0) + s.micros[k];
+      });
+    });
+    return totals;
+  }
+
+  // Biometric & Target Calculations (Katch-McArdle using BF% + daily sports bonus)
+  function computeTargets(profile, extraSportKcal = 0) {
     const weight = Number(profile.weight) || 75;
     const bf = Math.min(50, Math.max(5, Number(profile.bf) || 15));
     const leanMass = weight * (1 - bf / 100);
@@ -103,14 +180,14 @@
     const tdee = Math.round(bmr * (Number(profile.activity) || 1.55));
 
     const goalMult = profile.goal === 'cut' ? 0.85 : profile.goal === 'bulk' ? 1.12 : 1.0;
-    const kcal = Math.round((tdee * goalMult) / 10) * 10;
+    const baseKcal = Math.round((tdee * goalMult) / 10) * 10;
+    const kcal = baseKcal + Math.round(extraSportKcal * 0.65);
 
-    // Protein: ~2.1g per kg lean mass; Fat: ~28% kcal (essential for testosterone); Carbs: rest
     const protein = Math.round(leanMass * 2.2);
     const fat = Math.round((kcal * 0.28) / 9);
     const carbs = Math.max(80, Math.round((kcal - protein * 4 - fat * 9) / 4));
 
-    return { leanMass, bmr, tdee, kcal, protein, carbs, fat };
+    return { leanMass, bmr, tdee, baseKcal, kcal, protein, carbs, fat };
   }
 
   function calcItemNutrients(item) {
@@ -124,7 +201,7 @@
     return out;
   }
 
-  function sumNutrients(items) {
+  function sumNutrients(items, extraMicros = null) {
     const totals = {
       kcal: 0, protein: 0, carbs: 0, fat: 0,
       zinc: 0, magnesium: 0, vitB12: 0, iron: 0, potassium: 0, vitC: 0, vitD: 0,
@@ -136,10 +213,46 @@
         totals[k] += n[k] || 0;
       });
     });
+    if (extraMicros) {
+      Object.keys(extraMicros).forEach((k) => {
+        totals[k] = (totals[k] || 0) + (extraMicros[k] || 0);
+      });
+    }
     return totals;
   }
 
-  // Natural text quick parser ("200g patinho + 3 ovos + 2 bananas")
+  // Testo & DHT Support Index (0..100)
+  function computeDhtScore(eatenNutrients, targets, isoDate) {
+    // 1. Nutrition pillar (40 pts): Zinc (14) + Magnesium (10) + Healthy Fats (10) + B12 (6)
+    const znPts = Math.min(1, eatenNutrients.zinc / 15) * 14;
+    const mgPts = Math.min(1, eatenNutrients.magnesium / 420) * 10;
+    const fatPts = Math.min(1, eatenNutrients.fat / Math.max(50, targets.fat)) * 10;
+    const b12Pts = Math.min(1, eatenNutrients.vitB12 / 2.4) * 6;
+    const nutriPts = Math.round(znPts + mgPts + fatPts + b12Pts);
+
+    // 2. DHT Habits pillar (25 pts)
+    const doneHabits = (state.dhtLogs[isoDate] || []).length;
+    const habitPts = Math.round((doneHabits / DHT_HABITS.length) * 25);
+
+    // 3. Sport / Training pillar (20 pts — 40 weighted minutes hits 20/20)
+    const sportStats = getDaySportStats(isoDate);
+    const sportPts = Math.round(Math.min(1, sportStats.weightedMinutes / 40) * 20);
+
+    // 4. Optional Supplements pillar (15 pts — 3+ supplements hits 15/15)
+    const suppsCount = getDaySupps(isoDate).length;
+    const suppPts = Math.round(Math.min(1, suppsCount / 3) * 15);
+
+    const total = Math.min(100, nutriPts + habitPts + sportPts + suppPts);
+
+    let tip = 'Excelente dia de suporte para Testo e DHT!';
+    if (nutriPts < 22) tip = 'Priorize proteína + zinco (carne vermelha, ovos ou fígado).';
+    else if (sportPts < 10) tip = 'Um treino de força, sprint ou luta (30–45m) eleva muito o índice DHT.';
+    else if (habitPts < 15) tip = 'Marque seus hábitos pró-DHT na aba "DHT & Treino" (sol, sono, eletrólitos).';
+
+    return { total, nutriPts, habitPts, sportPts, suppPts, tip };
+  }
+
+  // Natural text quick parser
   function normalizeStr(s) {
     return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
@@ -219,18 +332,35 @@
       month: 'short',
     }).format(dt);
 
-    const targets = computeTargets(state.profile);
+    const sportStats = getDaySportStats(selectedDate);
+    const targets = computeTargets(state.profile, sportStats.kcal);
     const dayItems = state.logs[selectedDate] || [];
     const eatenItems = dayItems.filter((i) => i.status === 'eaten');
     const plannedItems = dayItems.filter((i) => i.status === 'planned');
+    const suppMicros = sumSupplementMicros(selectedDate);
 
-    const eaten = sumNutrients(eatenItems);
-    const total = sumNutrients(dayItems);
+    const eaten = sumNutrients(eatenItems, suppMicros);
+    const total = sumNutrients(dayItems, suppMicros);
+
+    // DHT Score card
+    const score = computeDhtScore(eaten, targets, selectedDate);
+    document.getElementById('dht-score').textContent = String(score.total);
+    document.getElementById('bar-dht-score').style.width = `${score.total}%`;
+    document.getElementById('dht-tip').textContent = score.tip;
+    document.getElementById('pillar-nutri').textContent = `Nutri ${score.nutriPts}/40`;
+    document.getElementById('pillar-habits').textContent = `Hábitos ${score.habitPts}/25`;
+    document.getElementById('pillar-sport').textContent = `Esporte ${score.sportPts}/20`;
+    document.getElementById('pillar-supp').textContent = `Supl. ${score.suppPts}/15`;
 
     const pct = (v, t) => Math.min(100, t > 0 ? (v / t) * 100 : 0);
 
     document.getElementById('kcal-eaten').textContent = Math.round(eaten.kcal);
     document.getElementById('kcal-target').textContent = `/ ${targets.kcal} kcal`;
+    document.getElementById('kcal-sub').textContent =
+      sportStats.kcal > 0
+        ? `Inclui +${Math.round(sportStats.kcal * 0.65)} kcal de ajuste pelos ${sportStats.minutes}min de treino`
+        : 'Barra cheia = já comido · faixa suave = planejado';
+
     document.getElementById('bar-kcal-eaten').style.width = `${pct(eaten.kcal, targets.kcal)}%`;
     document.getElementById('bar-kcal-planned').style.width = `${pct(total.kcal, targets.kcal)}%`;
 
@@ -289,7 +419,6 @@
       microTipEl.textContent = 'Excelente cobertura de micronutrientes no plano de hoje!';
     }
 
-    // Lists
     renderLogList('planned-list', 'planned-count', plannedItems, true);
     renderLogList('eaten-list', 'eaten-count', eatenItems, false);
   }
@@ -338,7 +467,7 @@
         eatBtn.addEventListener('click', () => {
           item.status = 'eaten';
           saveState();
-          renderToday();
+          renderAll();
           showToast('Marcado como comido!');
         });
         actions.appendChild(eatBtn);
@@ -352,11 +481,109 @@
       delBtn.addEventListener('click', () => {
         state.logs[selectedDate] = (state.logs[selectedDate] || []).filter((x) => x.id !== item.id);
         saveState();
-        renderToday();
+        renderAll();
       });
       actions.appendChild(delBtn);
 
       ul.appendChild(li);
+    });
+  }
+
+  // Render Protocol View (DHT Habits + Sports + Optional Supplements)
+  function renderProtocol() {
+    // 1. DHT Habits
+    const doneHabits = state.dhtLogs[selectedDate] || [];
+    document.getElementById('dht-habits-count').textContent = `${doneHabits.length}/${DHT_HABITS.length}`;
+    const habitsEl = document.getElementById('dht-habits-list');
+    habitsEl.innerHTML = '';
+
+    DHT_HABITS.forEach((h) => {
+      const done = doneHabits.includes(h.id);
+      const li = document.createElement('li');
+      li.className = `proto-item ${done ? 'is-done' : ''}`;
+      li.innerHTML = `
+        <span class="proto-check">${done ? '✓' : ''}</span>
+        <div class="proto-info">
+          <div class="proto-title">${h.name}</div>
+          <div class="proto-sub">${h.detail}</div>
+        </div>
+        <span class="proto-tag">${h.tag}</span>
+      `;
+      li.addEventListener('click', () => {
+        const cur = new Set(state.dhtLogs[selectedDate] || []);
+        if (cur.has(h.id)) cur.delete(h.id);
+        else cur.add(h.id);
+        state.dhtLogs[selectedDate] = Array.from(cur);
+        saveState();
+        renderAll();
+      });
+      habitsEl.appendChild(li);
+    });
+
+    // 2. Sports Log
+    const sports = getDaySports(selectedDate);
+    const stats = getDaySportStats(selectedDate);
+    document.getElementById('sport-summary').textContent =
+      stats.count > 0
+        ? `Hoje: ${stats.minutes} min · ~${stats.kcal} kcal gastas`
+        : 'Registre o esporte e a duração para somar no gasto e no índice DHT';
+
+    const sportListEl = document.getElementById('sport-log-list');
+    sportListEl.innerHTML = '';
+    if (sports.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'empty-msg';
+      li.textContent = 'Nenhum treino registrado para este dia.';
+      sportListEl.appendChild(li);
+    } else {
+      sports.forEach((s) => {
+        const meta = SPORTS_CATALOG[s.type] || SPORTS_CATALOG.musculacao;
+        const estKcal = Math.round((Number(s.minutes) || 0) * meta.kcalPerMin);
+        const li = document.createElement('li');
+        li.className = 'log-item';
+        li.innerHTML = `
+          <div class="log-main">
+            <div class="log-title">${meta.label} · <span class="mono">${s.minutes} min</span></div>
+            <div class="log-meta mono">~${estKcal} kcal · ${meta.badge}</div>
+          </div>
+          <button type="button" class="btn-del" title="Remover">×</button>
+        `;
+        li.querySelector('.btn-del').addEventListener('click', () => {
+          state.sportLogs[selectedDate] = getDaySports(selectedDate).filter((x) => x.id !== s.id);
+          saveState();
+          renderAll();
+        });
+        sportListEl.appendChild(li);
+      });
+    }
+
+    // 3. Optional Supplements
+    const doneSupps = getDaySupps(selectedDate);
+    document.getElementById('supp-count').textContent = String(doneSupps.length);
+    const suppEl = document.getElementById('supp-list');
+    suppEl.innerHTML = '';
+
+    SUPPLEMENTS_CATALOG.forEach((s) => {
+      const done = doneSupps.includes(s.id);
+      const li = document.createElement('li');
+      li.className = `proto-item ${done ? 'is-done' : ''}`;
+      li.innerHTML = `
+        <span class="proto-check">${done ? '✓' : ''}</span>
+        <div class="proto-info">
+          <div class="proto-title">${s.name}</div>
+          <div class="proto-sub">${s.detail}</div>
+        </div>
+        <span class="proto-tag">${s.tag}</span>
+      `;
+      li.addEventListener('click', () => {
+        const cur = new Set(getDaySupps(selectedDate));
+        if (cur.has(s.id)) cur.delete(s.id);
+        else cur.add(s.id);
+        state.suppLogs[selectedDate] = Array.from(cur);
+        saveState();
+        renderAll();
+      });
+      suppEl.appendChild(li);
     });
   }
 
@@ -370,12 +597,13 @@
     document.getElementById('prof-activity').value = String(p.activity);
     document.getElementById('prof-goal').value = p.goal;
 
-    const t = computeTargets(p);
+    const sportStats = getDaySportStats(selectedDate);
+    const t = computeTargets(p, sportStats.kcal);
     document.getElementById('bio-stats').innerHTML = `
       <div class="bio-box"><span>Massa magra est.</span><strong class="mono">${t.leanMass.toFixed(1)} kg</strong></div>
       <div class="bio-box"><span>TMB (Katch-McArdle)</span><strong class="mono">${t.bmr} kcal</strong></div>
-      <div class="bio-box"><span>Gasto total (GET)</span><strong class="mono">${t.tdee} kcal</strong></div>
-      <div class="bio-box"><span>Meta diária</span><strong class="mono">${t.kcal} kcal</strong></div>
+      <div class="bio-box"><span>Gasto base (GET)</span><strong class="mono">${t.tdee} kcal</strong></div>
+      <div class="bio-box"><span>Meta hoje</span><strong class="mono">${t.kcal} kcal</strong></div>
     `;
 
     const goalLabels = { cut: 'Secar gordura', recomp: 'Recomposição & Virilidade', bulk: 'Ganhar massa limpa' };
@@ -383,16 +611,17 @@
       `Masculino · ${p.age}a · ${p.weight}kg (${p.bf}% BF) · Meta: ${t.kcal} kcal (${goalLabels[p.goal]})`;
   }
 
-  // Diet Generator (Local Smart + Gemini 3.8 Flash Structured Output)
+  // Diet Generator
   function buildLocalDietPlan() {
-    const t = computeTargets(state.profile);
-    const scale = Math.min(1.45, Math.max(0.7, t.kcal / 2350));
+    const sportStats = getDaySportStats(selectedDate);
+    const t = computeTargets(state.profile, sportStats.kcal);
+    const scale = Math.min(1.5, Math.max(0.7, t.kcal / 2350));
     const round10 = (v) => Math.max(30, Math.round((v * scale) / 10) * 10);
     const eggGrams = Math.max(150, Math.round((200 * scale) / 50) * 50);
 
     return {
       source: 'local',
-      note: 'Plano calibrado para sua meta calórica com foco em virilidade, zinco (carne vermelha/fígado), colesterol bom (ovos), magnésio e potássio (tubérculos e frutas).',
+      note: 'Plano calibrado para sua meta calórica com foco em virilidade, DHT e testosterona: zinco (carne vermelha), gorduras naturais (ovos), magnésio e potássio (tubérculos e frutas).',
       meals: [
         {
           name: 'Refeição 1 — Manhã / Quebra de jejum',
@@ -453,7 +682,6 @@
     const currentKcal = sumNutrients(flat).kcal;
     if (!currentKcal || !targetKcal) return meals;
     const ratio = targetKcal / currentKcal;
-    // Calibrate proportionally if off by more than 8%
     if (ratio >= 0.92 && ratio <= 1.08) return meals;
     return meals.map((m) => ({
       ...m,
@@ -468,10 +696,14 @@
 
   async function generateDietWithGemini(apiKey) {
     const p = state.profile;
-    const t = computeTargets(p);
+    const sportStats = getDaySportStats(selectedDate);
+    const t = computeTargets(p, sportStats.kcal);
     const catalogIds = FOODS.map((f) => `${f.id} (${f.name})`).join(', ');
+    const sportInfo = sportStats.minutes > 0 ? `Treinos de hoje: ${sportStats.minutes} min (~${sportStats.kcal} kcal).` : 'Sem treino registrado hoje.';
 
-    const prompt = `Monte uma dieta diária de 3 a 4 refeições para um homem (${p.age} anos, ${p.height}cm, ${p.weight}kg, ${p.bf}% BF) com meta aproximada de ${t.kcal} kcal, ${t.protein}g proteína, ${t.carbs}g carboidratos, ${t.fat}g gorduras, priorizando carnes, ovos, frutas e tubérculos para virilidade, saúde e suporte natural à testosterona (Zinco, Magnésio, B12, Potássio).
+    const prompt = `Monte uma dieta diária de 3 a 4 refeições para um homem (${p.age} anos, ${p.height}cm, ${p.weight}kg, ${p.bf}% BF). ${sportInfo}
+Meta aproximada: ${t.kcal} kcal, ${t.protein}g proteína, ${t.carbs}g carboidratos, ${t.fat}g gorduras.
+Priorize carnes, ovos, frutas e tubérculos para virilidade, saúde e suporte natural à testosterona e DHT (Zinco, Magnésio, B12, gorduras naturais e potássio).
 Use APENAS foodIds desta lista: ${catalogIds}.
 Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...","items":[{"foodId":"...","grams":200}]}]}`;
 
@@ -500,9 +732,7 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
       }
     }
 
-    if (!data) {
-      throw lastErr || new Error('Falha na conexão com Gemini');
-    }
+    if (!data) throw lastErr || new Error('Falha na conexão com Gemini');
 
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
     const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
@@ -514,9 +744,7 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
       items: (m.items || []).filter((it) => validIds.has(it.foodId) && Number(it.grams) > 0),
     })).filter((m) => m.items.length > 0);
 
-    if (rawMeals.length === 0) {
-      throw new Error('A IA não retornou alimentos válidos do catálogo');
-    }
+    if (rawMeals.length === 0) throw new Error('A IA não retornou alimentos válidos do catálogo');
 
     const meals = calibrateMealsToTarget(rawMeals, t.kcal);
 
@@ -639,7 +867,7 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
     document.getElementById('portion-picker').classList.add('hidden');
   }
 
-  // Events
+  // Navigation Events
   document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.dataset.view;
@@ -650,11 +878,35 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
 
   document.getElementById('prev-day-btn').addEventListener('click', () => {
     selectedDate = addDays(selectedDate, -1);
-    renderToday();
+    renderAll();
   });
   document.getElementById('next-day-btn').addEventListener('click', () => {
     selectedDate = addDays(selectedDate, 1);
-    renderToday();
+    renderAll();
+  });
+
+  // Sport Form Events
+  document.querySelectorAll('#sport-quick-mins .gram-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      document.getElementById('sport-minutes').value = chip.dataset.min;
+      document.querySelectorAll('#sport-quick-mins .gram-chip').forEach((c) => c.classList.remove('active'));
+      chip.classList.add('active');
+    });
+  });
+
+  document.getElementById('sport-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const type = document.getElementById('sport-type').value;
+    const minutes = Math.max(5, Number(document.getElementById('sport-minutes').value) || 30);
+    if (!state.sportLogs[selectedDate]) state.sportLogs[selectedDate] = [];
+    state.sportLogs[selectedDate].push({
+      id: `sp-${Date.now()}`,
+      type,
+      minutes,
+    });
+    saveState();
+    renderAll();
+    showToast('Treino registrado!');
   });
 
   function submitQuickText(status) {
@@ -809,7 +1061,13 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
       try {
         const parsed = JSON.parse(reader.result);
         if (!parsed.profile || !parsed.logs) throw new Error();
-        state = parsed;
+        state = {
+          ...defaultState,
+          ...parsed,
+          dhtLogs: parsed.dhtLogs || {},
+          sportLogs: parsed.sportLogs || {},
+          suppLogs: parsed.suppLogs || {},
+        };
         saveState();
         renderAll();
         showToast('Backup restaurado!');
@@ -823,6 +1081,7 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
 
   function renderAll() {
     renderToday();
+    renderProtocol();
     renderProfile();
     renderDietPlan();
   }

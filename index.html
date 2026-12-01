@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>FORJA — Dieta & Virilidade Masculina</title>
-  <meta name="description" content="App pessoal de dieta baseada em carnes, ovos, frutas e tubérculos com estimativa de micronutrientes para vitalidade e gerador de dieta com IA." />
+  <meta name="description" content="App pessoal de dieta baseada em carnes, ovos, frutas e tubérculos com estimativa de micronutrientes, suporte Testo & DHT, esportes, suplementos e gerador de dieta com IA." />
   <meta name="theme-color" content="#141210" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell">
@@ -49,6 +49,28 @@
         <button id="next-day-btn" class="icon-btn-sm" type="button" aria-label="Próximo dia">›</button>
       </div>
 
+      <!-- Testo & DHT Support Score -->
+      <section class="card score-card">
+        <div class="score-head">
+          <div>
+            <h2 class="card-title">Índice Testo & DHT do Dia</h2>
+            <p id="dht-tip" class="card-sub">Nutrição + hábitos pró-DHT + treinos + suplementos</p>
+          </div>
+          <div class="score-badge mono">
+            <strong id="dht-score">0</strong><span>/100</span>
+          </div>
+        </div>
+        <div class="dual-bar big-bar" style="margin-bottom:10px;">
+          <div id="bar-dht-score" class="bar-eaten c-amber" style="width:0%"></div>
+        </div>
+        <div class="score-pillars mono">
+          <span id="pillar-nutri">Nutri 0/40</span>
+          <span id="pillar-habits">Hábitos 0/25</span>
+          <span id="pillar-sport">Esporte 0/20</span>
+          <span id="pillar-supp">Supl. 0/15</span>
+        </div>
+      </section>
+
       <!-- Quick natural text input -->
       <section class="card quick-card">
         <form id="quick-text-form" class="quick-form">
@@ -71,7 +93,7 @@
         <div class="card-head">
           <div>
             <h2 class="card-title">Energia & Macros</h2>
-            <p class="card-sub">Barra cheia = já comido · faixa suave = planejado</p>
+            <p id="kcal-sub" class="card-sub">Barra cheia = já comido · faixa suave = planejado</p>
           </div>
           <div class="kcal-readout mono">
             <strong id="kcal-eaten">0</strong>
@@ -122,8 +144,8 @@
       <section class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">Micronutrientes · Virilidade & Testosterona</h2>
-            <p id="micro-tip" class="card-sub">Estimativa aproximada com base no que você anotou</p>
+            <h2 class="card-title">Micronutrientes · Virilidade, Testo & DHT</h2>
+            <p id="micro-tip" class="card-sub">Estimativa aproximada (comida + suplementos marcados)</p>
           </div>
         </div>
         <div id="micros-grid" class="micros-grid"></div>
@@ -148,7 +170,75 @@
       </section>
     </main>
 
-    <!-- VIEW 2: DIETA IA -->
+    <!-- VIEW 2: PROTOCOLO (DHT + ESPORTES + SUPLEMENTOS) -->
+    <main id="view-protocol" class="view">
+      <!-- Hábitos pró-DHT -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Hábitos pró-DHT & Testosterona</h2>
+            <p class="card-sub">Check diário para otimizar 5α-redutase, sono e receptores androgênicos</p>
+          </div>
+          <span id="dht-habits-count" class="count-badge mono">0/0</span>
+        </div>
+        <ul id="dht-habits-list" class="protocol-list"></ul>
+      </section>
+
+      <!-- Esportes & Treinos -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Esportes & Treinos do Dia</h2>
+            <p id="sport-summary" class="card-sub">Registre o esporte e a duração para somar no gasto e no índice DHT</p>
+          </div>
+        </div>
+
+        <form id="sport-form" class="sport-form">
+          <div class="sport-row">
+            <select id="sport-type" aria-label="Modalidade">
+              <option value="musculacao">Musculação / Força (Alto DHT)</option>
+              <option value="sprints">Sprints / HIIT (Alto DHT)</option>
+              <option value="lutas">Luta / Jiu-Jitsu / Boxe (Alto DHT)</option>
+              <option value="futebol">Futebol / Esporte coletivo</option>
+              <option value="corrida">Corrida / Cardio</option>
+              <option value="natacao">Natação / Ciclismo</option>
+              <option value="caminhada">Caminhada</option>
+            </select>
+            <div class="duration-wrap">
+              <input id="sport-minutes" type="number" min="5" max="300" step="5" value="45" aria-label="Duração em minutos" />
+              <span class="unit-suffix">min</span>
+            </div>
+          </div>
+          <div class="quick-grams" id="sport-quick-mins">
+            <button type="button" class="gram-chip" data-min="20">20m</button>
+            <button type="button" class="gram-chip" data-min="30">30m</button>
+            <button type="button" class="gram-chip active" data-min="45">45m</button>
+            <button type="button" class="gram-chip" data-min="60">60m</button>
+            <button type="button" class="gram-chip" data-min="90">90m</button>
+          </div>
+          <button type="submit" class="btn btn-primary btn-sm">+ Registrar treino de hoje</button>
+        </form>
+
+        <ul id="sport-log-list" class="food-log-list" style="margin-top:12px;"></ul>
+      </section>
+
+      <!-- Suplementos (Opcionais) -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Suplementos (Opcionais)</h2>
+            <p class="card-sub">Toque para marcar o que tomou hoje — Zinco, Magnésio e Vit. D somam nos micros</p>
+          </div>
+          <span id="supp-count" class="count-badge mono">0</span>
+        </div>
+        <ul id="supp-list" class="protocol-list"></ul>
+        <p class="disclaimer" style="margin-top:10px;">
+          Suplementos são 100% opcionais e informativos. Consulte um médico ou exames laboratoriais antes de suplementar doses altas.
+        </p>
+      </section>
+    </main>
+
+    <!-- VIEW 3: DIETA IA -->
     <main id="view-diet" class="view">
       <section class="card">
         <div class="card-head">
@@ -159,7 +249,7 @@
         </div>
 
         <p class="body-text">
-          Gera um plano diário aproximado usando apenas <strong>carnes, ovos, frutas e tubérculos</strong>, calibrado para suas calorias, proteína e micronutrientes-chave (Zinco, Magnésio, B12, Ferro e Potássio).
+          Gera um plano diário aproximado usando apenas <strong>carnes, ovos, frutas e tubérculos</strong>, calibrado para suas calorias (incluindo seus treinos do dia), proteína e micronutrientes pró-Testo e DHT.
         </p>
 
         <div class="diet-actions">
@@ -180,7 +270,7 @@
       <div id="diet-result-container" class="diet-results"></div>
     </main>
 
-    <!-- VIEW 3: PERFIL -->
+    <!-- VIEW 4: PERFIL -->
     <main id="view-profile" class="view">
       <section class="card">
         <div class="card-head">
@@ -223,7 +313,7 @@
           </div>
 
           <div class="field">
-            <label for="prof-activity">Nível de atividade</label>
+            <label for="prof-activity">Nível de atividade base</label>
             <select id="prof-activity">
               <option value="1.2">Sedentário (escritório, pouco movimento)</option>
               <option value="1.375">Leve (treina 1–3x/semana)</option>
@@ -249,7 +339,7 @@
         <h2 class="card-title" style="margin-bottom:10px;">Estimativa Fisiológica</h2>
         <div id="bio-stats" class="bio-stats-grid"></div>
         <p class="disclaimer">
-          Aviso: os cálculos de calorias, macros e micronutrientes são aproximações educacionais baseadas nas tabelas TACO/USDA e na equação de Katch-McArdle. Não substituem acompanhamento médico ou nutricional.
+          Aviso: os cálculos de calorias, macros, micronutrientes e o índice estimado de suporte Testo/DHT são aproximações educacionais baseadas nas tabelas TACO/USDA e literatura nutricional. Não substituem acompanhamento médico ou exames hormonais.
         </p>
       </section>
 
@@ -265,11 +355,15 @@
       </section>
     </main>
 
-    <!-- Bottom Tab Navigation -->
-    <nav class="bottom-nav" aria-label="Navegação principal">
+    <!-- Bottom Tab Navigation (4 tabs) -->
+    <nav class="bottom-nav bottom-nav-4" aria-label="Navegação principal">
       <button class="nav-btn active" type="button" data-view="today">
         <span class="nav-icon">◉</span>
         <span>Hoje</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="protocol">
+        <span class="nav-icon">⚡</span>
+        <span>DHT & Treino</span>
       </button>
       <button class="nav-btn" type="button" data-view="diet">
         <span class="nav-icon">✦</span>
@@ -325,12 +419,12 @@
         <button id="api-close" class="icon-btn-sm" type="button" aria-label="Fechar">✕</button>
       </div>
       <p class="body-text" style="margin-bottom:12px;">
-        O FORJA já monta dietas automaticamente no <strong>Modo Local</strong>. Se quiser que o <strong>Gemini 2.5 Flash</strong> monte cardápios personalizados e comentários hormonais/nutricionais, cole sua chave gratuita do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> (salva apenas em <code>sessionStorage</code>).
+        O FORJA já monta dietas automaticamente no <strong>Modo Local</strong>. Se quiser que o <strong>Gemini 3.8 Flash</strong> monte cardápios personalizados, cole sua chave gratuita do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> (salva apenas em <code>sessionStorage</code>).
       </p>
       <form id="api-form" class="profile-form">
         <div class="field">
           <label for="api-key-input">Gemini API Key</label>
-          <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" />
+          <input id="api-key-input" type="password" placeholder="AQ... ou AIza..." autocomplete="off" />
         </div>
         <div class="diet-actions">
           <button id="api-clear-btn" type="button" class="btn btn-ghost btn-sm">Desconectar</button>
@@ -342,7 +436,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./foods.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./foods.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

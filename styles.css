@@ -867,6 +867,155 @@ body {
   margin-right: auto;
 }
 
+.bottom-nav-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+/* DHT Score Card */
+.score-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.score-badge {
+  font-size: 13px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.score-badge strong {
+  font-size: 22px;
+  color: var(--accent);
+}
+
+.score-pillars {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* Protocol Lists (DHT Habits & Supplements) */
+.protocol-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.proto-item {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background-color: var(--bg);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.proto-item.is-done {
+  border-color: var(--accent);
+  background-color: var(--accent-soft);
+}
+
+.proto-check {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  border: 2px solid var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--accent-fg);
+  flex-shrink: 0;
+}
+
+.proto-item.is-done .proto-check {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.proto-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.proto-title {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.proto-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.proto-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background-color: var(--surface-subtle);
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* Sport Form */
+.sport-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sport-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.sport-row select {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 13.5px;
+  outline: none;
+}
+
+.duration-wrap {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.duration-wrap input {
+  width: 68px;
+  padding: 10px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
 .toast {
   position: fixed;
   left: 50%;
