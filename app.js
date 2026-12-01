@@ -465,7 +465,7 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
       },
     };
 
-    const studioModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+    const studioModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest'];
     let data = null;
     let lastErr = null;
 
