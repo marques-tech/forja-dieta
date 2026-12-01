@@ -1,4 +1,4 @@
-const CACHE_NAME = 'forja-dieta-v1';
+const CACHE_NAME = 'forja-dieta-v2';
 const ASSETS = [
   './',
   './index.html',

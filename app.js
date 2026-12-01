@@ -429,63 +429,84 @@
     };
   }
 
+  async function callGeminiEndpoint(url, apiKey, body) {
+    const resp = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify(body),
+    });
+    if (!resp.ok) {
+      let detail = `HTTP ${resp.status}`;
+      try {
+        const errJson = await resp.json();
+        if (errJson?.error?.message) detail = `${resp.status}: ${errJson.error.message}`;
+      } catch (_) {}
+      const err = new Error(detail);
+      err.status = resp.status;
+      throw err;
+    }
+    return resp.json();
+  }
+
   async function generateDietWithGemini(apiKey) {
     const p = state.profile;
     const t = computeTargets(p);
     const catalogIds = FOODS.map((f) => `${f.id} (${f.name})`).join(', ');
 
     const prompt = `Monte uma dieta diária de 3 a 4 refeições para um homem (${p.age} anos, ${p.height}cm, ${p.weight}kg, ${p.bf}% BF) com meta aproximada de ${t.kcal} kcal, ${t.protein}g proteína, ${t.carbs}g carboidratos, ${t.fat}g gorduras, priorizando carnes, ovos, frutas e tubérculos para vitalidade, energia e suporte natural à testosterona (Zinco, Magnésio, B12, Potássio).
-Use APENAS foodIds desta lista: ${catalogIds}.`;
+Use APENAS foodIds desta lista: ${catalogIds}.
+Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...","items":[{"foodId":"...","grams":200}]}]}`;
 
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const resp = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig: {
-          temperature: 0.3,
-          responseMimeType: 'application/json',
-          responseSchema: {
-            type: 'OBJECT',
-            properties: {
-              note: { type: 'STRING' },
-              meals: {
-                type: 'ARRAY',
-                items: {
-                  type: 'OBJECT',
-                  properties: {
-                    name: { type: 'STRING' },
-                    items: {
-                      type: 'ARRAY',
-                      items: {
-                        type: 'OBJECT',
-                        properties: {
-                          foodId: { type: 'STRING', enum: FOODS.map((f) => f.id) },
-                          grams: { type: 'NUMBER' },
-                        },
-                        required: ['foodId', 'grams'],
-                      },
-                    },
-                  },
-                  required: ['name', 'items'],
-                },
-              },
-            },
-            required: ['note', 'meals'],
-          },
-        },
-      }),
-    });
+    const payload = {
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig: {
+        temperature: 0.3,
+        responseMimeType: 'application/json',
+      },
+    };
 
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-    const data = await resp.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    const parsed = JSON.parse(text);
+    const endpoints = [
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+      `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+    ];
+
+    let data = null;
+    let lastErr = null;
+
+    for (const url of endpoints) {
+      try {
+        data = await callGeminiEndpoint(url, apiKey, payload);
+        break;
+      } catch (err) {
+        lastErr = err;
+      }
+    }
+
+    if (!data) {
+      throw lastErr || new Error('Falha na conexão com Gemini');
+    }
+
+    const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+    const parsed = JSON.parse(cleaned);
+    const validIds = new Set(FOODS.map((f) => f.id));
+
+    const meals = (parsed.meals || []).map((m) => ({
+      name: m.name || 'Refeição',
+      items: (m.items || []).filter((it) => validIds.has(it.foodId) && Number(it.grams) > 0),
+    })).filter((m) => m.items.length > 0);
+
+    if (meals.length === 0) {
+      throw new Error('A IA não retornou alimentos válidos do catálogo');
+    }
+
     return {
       source: 'gemini',
-      note: parsed.note,
-      meals: parsed.meals,
+      note: parsed.note || 'Plano montado com Gemini 2.5 Flash.',
+      meals,
     };
   }
 
@@ -695,9 +716,11 @@ Use APENAS foodIds desta lista: ${catalogIds}.`;
     const key = getApiKey();
     try {
       state.lastDietPlan = key ? await generateDietWithGemini(key) : buildLocalDietPlan();
-    } catch (_) {
+    } catch (err) {
+      const reason = err && err.message ? err.message.slice(0, 90) : 'erro de conexão';
       state.lastDietPlan = buildLocalDietPlan();
-      showToast('Gemini indisponível — usando motor local');
+      state.lastDietPlan.note = `Aviso Gemini (${reason}). Usando motor local calibrado para sua meta.`;
+      showToast(`Gemini: ${reason}`);
     } finally {
       loading.classList.add('hidden');
       saveState();
