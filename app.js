@@ -468,25 +468,39 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
       },
     };
 
-    const endpoints = [
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-      `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-    ];
-
+    const studioModels = ['gemini-2.5-flash', 'gemini-2.0-flash'];
     let data = null;
-    let lastErr = null;
+    let studioErr = null;
 
-    for (const url of endpoints) {
+    for (const model of studioModels) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       try {
         data = await callGeminiEndpoint(url, apiKey, payload);
         break;
       } catch (err) {
-        lastErr = err;
+        studioErr = err;
+        // Only try next model if model not found or unavailable
+        if (err.status !== 404 && err.status !== 503 && err.status !== 429) {
+          break;
+        }
+      }
+    }
+
+    // Only try Vertex AI Express if Studio rejected auth (401/403) with an AQ. key
+    if (!data && apiKey.startsWith('AQ.') && studioErr && (studioErr.status === 401 || studioErr.status === 403)) {
+      const vertexUrl = `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      try {
+        data = await callGeminiEndpoint(vertexUrl, apiKey, payload);
+      } catch (vertexErr) {
+        // Keep the more informative error (avoid hiding Studio error behind Vertex disabled error)
+        if (!String(vertexErr.message || '').includes('has not been used in project')) {
+          studioErr = vertexErr;
+        }
       }
     }
 
     if (!data) {
-      throw lastErr || new Error('Falha na conexão com Gemini');
+      throw studioErr || new Error('Falha na conexão com Gemini');
     }
 
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
