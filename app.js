@@ -429,13 +429,10 @@
     };
   }
 
-  async function callGeminiEndpoint(url, apiKey, body) {
+  async function callGeminiEndpoint(url, body) {
     const resp = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey,
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     });
     if (!resp.ok) {
@@ -468,39 +465,25 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
       },
     };
 
-    const studioModels = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+    const studioModels = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
     let data = null;
-    let studioErr = null;
+    let lastErr = null;
 
     for (const model of studioModels) {
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
       try {
-        data = await callGeminiEndpoint(url, apiKey, payload);
+        data = await callGeminiEndpoint(url, payload);
         break;
       } catch (err) {
-        studioErr = err;
-        // Only try next model if model not found or unavailable
+        lastErr = err;
         if (err.status !== 404 && err.status !== 503 && err.status !== 429) {
           break;
         }
       }
     }
 
-    // Only try Vertex AI Express if Studio rejected auth (401/403) with an AQ. key
-    if (!data && apiKey.startsWith('AQ.') && studioErr && (studioErr.status === 401 || studioErr.status === 403)) {
-      const vertexUrl = `https://aiplatform.googleapis.com/v1/publishers/google/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
-      try {
-        data = await callGeminiEndpoint(vertexUrl, apiKey, payload);
-      } catch (vertexErr) {
-        // Keep the more informative error (avoid hiding Studio error behind Vertex disabled error)
-        if (!String(vertexErr.message || '').includes('has not been used in project')) {
-          studioErr = vertexErr;
-        }
-      }
-    }
-
     if (!data) {
-      throw studioErr || new Error('Falha na conexão com Gemini');
+      throw lastErr || new Error('Falha na conexão com Gemini');
     }
 
     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
