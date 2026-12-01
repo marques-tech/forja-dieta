@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FORJA — Dieta & Vitalidade Masculina</title>
+  <meta name="description" content="App pessoal de dieta baseada em carnes, ovos, frutas e tubérculos com estimativa de micronutrientes para vitalidade e gerador de dieta com IA." />
+  <meta name="theme-color" content="#141210" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="FORJA" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="brand">
+        <span class="brand-badge">F</span>
+        <div>
+          <h1 class="app-title">FORJA</h1>
+          <p class="app-sub">Carnes · Ovos · Frutas · Tubérculos</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="open-api-btn" class="pill-btn" type="button">
+          <span id="ai-dot" class="status-dot"></span>
+          <span id="ai-label">IA Local</span>
+        </button>
+        <button id="theme-btn" class="icon-btn" type="button" aria-label="Alternar tema" title="Alternar tema">◐</button>
+      </div>
+    </header>
+
+    <!-- VIEW 1: HOJE -->
+    <main id="view-today" class="view active">
+      <!-- Date bar -->
+      <div class="date-bar">
+        <button id="prev-day-btn" class="icon-btn-sm" type="button" aria-label="Dia anterior">‹</button>
+        <div class="date-center">
+          <strong id="day-title">Hoje</strong>
+          <span id="day-sub"></span>
+        </div>
+        <button id="next-day-btn" class="icon-btn-sm" type="button" aria-label="Próximo dia">›</button>
+      </div>
+
+      <!-- Quick natural text input -->
+      <section class="card quick-card">
+        <form id="quick-text-form" class="quick-form">
+          <input
+            id="quick-text-input"
+            type="text"
+            placeholder="Ex.: 200g patinho + 3 ovos + 2 bananas"
+            autocomplete="off"
+          />
+          <div class="quick-btns">
+            <button type="submit" data-status="eaten" class="btn btn-primary btn-sm">+ Já comi</button>
+            <button type="button" id="quick-plan-btn" class="btn btn-secondary btn-sm">+ Vou comer</button>
+            <button type="button" id="open-catalog-btn" class="btn btn-ghost btn-sm">Catálogo</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Macros Summary -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Energia & Macros</h2>
+            <p class="card-sub">Barra cheia = já comido · faixa suave = planejado</p>
+          </div>
+          <div class="kcal-readout mono">
+            <strong id="kcal-eaten">0</strong>
+            <span id="kcal-target">/ 2400 kcal</span>
+          </div>
+        </div>
+
+        <div class="dual-bar big-bar">
+          <div id="bar-kcal-planned" class="bar-planned" style="width:0%"></div>
+          <div id="bar-kcal-eaten" class="bar-eaten" style="width:0%"></div>
+        </div>
+
+        <div class="macros-row">
+          <div class="macro-box">
+            <div class="macro-top">
+              <span>Proteína</span>
+              <span id="macro-protein" class="mono">0 / 160g</span>
+            </div>
+            <div class="dual-bar">
+              <div id="bar-p-planned" class="bar-planned" style="width:0%"></div>
+              <div id="bar-p-eaten" class="bar-eaten c-amber" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-top">
+              <span>Carbo</span>
+              <span id="macro-carbs" class="mono">0 / 220g</span>
+            </div>
+            <div class="dual-bar">
+              <div id="bar-c-planned" class="bar-planned" style="width:0%"></div>
+              <div id="bar-c-eaten" class="bar-eaten c-sky" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="macro-box">
+            <div class="macro-top">
+              <span>Gordura</span>
+              <span id="macro-fat" class="mono">0 / 80g</span>
+            </div>
+            <div class="dual-bar">
+              <div id="bar-f-planned" class="bar-planned" style="width:0%"></div>
+              <div id="bar-f-eaten" class="bar-eaten c-green" style="width:0%"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Micronutrients Panel -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Micronutrientes · Vitalidade & Testosterona</h2>
+            <p id="micro-tip" class="card-sub">Estimativa aproximada com base no que você anotou</p>
+          </div>
+        </div>
+        <div id="micros-grid" class="micros-grid"></div>
+      </section>
+
+      <!-- Planned meals (Vou comer) -->
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Vou comer (Planejado)</h2>
+          <span id="planned-count" class="count-badge mono">0</span>
+        </div>
+        <ul id="planned-list" class="food-log-list"></ul>
+      </section>
+
+      <!-- Eaten meals (Já comi) -->
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">Já comi hoje</h2>
+          <span id="eaten-count" class="count-badge mono">0</span>
+        </div>
+        <ul id="eaten-list" class="food-log-list"></ul>
+      </section>
+    </main>
+
+    <!-- VIEW 2: DIETA IA -->
+    <main id="view-diet" class="view">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Montar Dieta para sua Meta</h2>
+            <p id="diet-profile-summary" class="card-sub"></p>
+          </div>
+        </div>
+
+        <p class="body-text">
+          Gera um plano diário aproximado usando apenas <strong>carnes, ovos, frutas e tubérculos</strong>, calibrado para suas calorias, proteína e micronutrientes-chave (Zinco, Magnésio, B12, Ferro e Potássio).
+        </p>
+
+        <div class="diet-actions">
+          <button id="generate-diet-btn" class="btn btn-primary" type="button">
+            Montar dieta agora
+          </button>
+          <button id="apply-diet-btn" class="btn btn-secondary hidden" type="button">
+            Jogar no "Vou comer" de hoje
+          </button>
+        </div>
+
+        <div id="diet-loading" class="loading-row hidden">
+          <span class="spinner"></span>
+          <span>Montando plano alimentar com IA...</span>
+        </div>
+      </section>
+
+      <div id="diet-result-container" class="diet-results"></div>
+    </main>
+
+    <!-- VIEW 3: PERFIL -->
+    <main id="view-profile" class="view">
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Seu Perfil Biométrico</h2>
+            <p class="card-sub">Usado para calcular TMB (Katch-McArdle), macros e montar sua dieta</p>
+          </div>
+        </div>
+
+        <form id="profile-form" class="profile-form">
+          <div class="field">
+            <label>Público / Sexo biológico</label>
+            <div class="sex-switch">
+              <button type="button" class="sex-option active" data-sex="male">
+                Masculino
+              </button>
+              <button type="button" class="sex-option disabled" disabled title="Em breve suporte ao público feminino">
+                Feminino <span class="soon-tag">Em breve</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="prof-age">Idade (anos)</label>
+              <input id="prof-age" type="number" min="16" max="90" required />
+            </div>
+            <div class="field">
+              <label for="prof-height">Altura (cm)</label>
+              <input id="prof-height" type="number" min="130" max="230" required />
+            </div>
+            <div class="field">
+              <label for="prof-weight">Peso (kg)</label>
+              <input id="prof-weight" type="number" step="0.1" min="40" max="200" required />
+            </div>
+            <div class="field">
+              <label for="prof-bf">BF% estimado</label>
+              <input id="prof-bf" type="number" step="0.5" min="5" max="50" required />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="prof-activity">Nível de atividade</label>
+            <select id="prof-activity">
+              <option value="1.2">Sedentário (escritório, pouco movimento)</option>
+              <option value="1.375">Leve (treina 1–3x/semana)</option>
+              <option value="1.55">Moderado (treina 3–5x/semana)</option>
+              <option value="1.725">Intenso (treina 6–7x/semana)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="prof-goal">Objetivo principal</label>
+            <select id="prof-goal">
+              <option value="cut">Secar gordura mantendo massa (-15% kcal)</option>
+              <option value="recomp">Recomposição & Vitalidade (manutenção)</option>
+              <option value="bulk">Ganhar massa limpa (+12% kcal)</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary">Salvar e recalcular metas</button>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title" style="margin-bottom:10px;">Estimativa Fisiológica</h2>
+        <div id="bio-stats" class="bio-stats-grid"></div>
+        <p class="disclaimer">
+          Aviso: os cálculos de calorias, macros e micronutrientes são aproximações educacionais baseadas nas tabelas TACO/USDA e na equação de Katch-McArdle. Não substituem acompanhamento médico ou nutricional.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2 class="card-title" style="margin-bottom:10px;">Backup dos dados</h2>
+        <div class="backup-row">
+          <button id="export-btn" class="btn btn-secondary btn-sm" type="button">Exportar JSON</button>
+          <label class="btn btn-secondary btn-sm" for="import-input">
+            Importar JSON
+            <input id="import-input" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Navegação principal">
+      <button class="nav-btn active" type="button" data-view="today">
+        <span class="nav-icon">◉</span>
+        <span>Hoje</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="diet">
+        <span class="nav-icon">✦</span>
+        <span>Dieta IA</span>
+      </button>
+      <button class="nav-btn" type="button" data-view="profile">
+        <span class="nav-icon">◎</span>
+        <span>Perfil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Food Catalog Bottom Sheet -->
+  <div id="catalog-backdrop" class="sheet-backdrop hidden" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="catalog-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="catalog-title" class="card-title">Adicionar Alimento</h2>
+        <button id="catalog-close" class="icon-btn-sm" type="button" aria-label="Fechar">✕</button>
+      </div>
+
+      <div class="group-tabs" id="group-tabs">
+        <button type="button" class="group-tab active" data-group="carnes">Carnes</button>
+        <button type="button" class="group-tab" data-group="ovos">Ovos & Nat.</button>
+        <button type="button" class="group-tab" data-group="tuberculos">Tubérculos</button>
+        <button type="button" class="group-tab" data-group="frutas">Frutas</button>
+      </div>
+
+      <div id="catalog-list" class="catalog-list"></div>
+
+      <div id="portion-picker" class="portion-picker hidden">
+        <div class="portion-head">
+          <strong id="picked-food-name"></strong>
+          <span id="picked-food-preview" class="mono"></span>
+        </div>
+        <div id="quick-grams-row" class="quick-grams"></div>
+        <div class="portion-input-row">
+          <input id="custom-grams-input" type="number" min="5" max="2000" step="5" aria-label="Peso em gramas" />
+          <span class="unit-suffix">g</span>
+          <button id="add-as-eaten-btn" type="button" class="btn btn-primary btn-sm">Já comi</button>
+          <button id="add-as-planned-btn" type="button" class="btn btn-secondary btn-sm">Vou comer</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gemini API Key Modal -->
+  <div id="api-backdrop" class="sheet-backdrop hidden" aria-hidden="true">
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="api-title">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <h2 id="api-title" class="card-title">Conectar Gemini IA (Opcional)</h2>
+        <button id="api-close" class="icon-btn-sm" type="button" aria-label="Fechar">✕</button>
+      </div>
+      <p class="body-text" style="margin-bottom:12px;">
+        O FORJA já monta dietas automaticamente no <strong>Modo Local</strong>. Se quiser que o <strong>Gemini 2.5 Flash</strong> monte cardápios personalizados e comentários hormonais/nutricionais, cole sua chave gratuita do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> (salva apenas em <code>sessionStorage</code>).
+      </p>
+      <form id="api-form" class="profile-form">
+        <div class="field">
+          <label for="api-key-input">Gemini API Key</label>
+          <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" />
+        </div>
+        <div class="diet-actions">
+          <button id="api-clear-btn" type="button" class="btn btn-ghost btn-sm">Desconectar</button>
+          <button type="submit" class="btn btn-primary btn-sm">Salvar chave</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./foods.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
