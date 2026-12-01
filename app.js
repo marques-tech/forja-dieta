@@ -378,12 +378,12 @@
       <div class="bio-box"><span>Meta diária</span><strong class="mono">${t.kcal} kcal</strong></div>
     `;
 
-    const goalLabels = { cut: 'Secar gordura', recomp: 'Recomposição & Vitalidade', bulk: 'Ganhar massa limpa' };
+    const goalLabels = { cut: 'Secar gordura', recomp: 'Recomposição & Virilidade', bulk: 'Ganhar massa limpa' };
     document.getElementById('diet-profile-summary').textContent =
       `Masculino · ${p.age}a · ${p.weight}kg (${p.bf}% BF) · Meta: ${t.kcal} kcal (${goalLabels[p.goal]})`;
   }
 
-  // Diet Generator (Local Smart + Gemini 2.5 Flash Structured Output)
+  // Diet Generator (Local Smart + Gemini 3.8 Flash Structured Output)
   function buildLocalDietPlan() {
     const t = computeTargets(state.profile);
     const scale = Math.min(1.45, Math.max(0.7, t.kcal / 2350));
@@ -392,7 +392,7 @@
 
     return {
       source: 'local',
-      note: 'Plano calibrado para sua meta calórica com foco em zinco (carne vermelha/fígado), colesterol bom (ovos), magnésio e potássio (tubérculos e frutas).',
+      note: 'Plano calibrado para sua meta calórica com foco em virilidade, zinco (carne vermelha/fígado), colesterol bom (ovos), magnésio e potássio (tubérculos e frutas).',
       meals: [
         {
           name: 'Refeição 1 — Manhã / Quebra de jejum',
@@ -448,12 +448,30 @@
     return resp.json();
   }
 
+  function calibrateMealsToTarget(meals, targetKcal) {
+    const flat = meals.flatMap((m) => m.items);
+    const currentKcal = sumNutrients(flat).kcal;
+    if (!currentKcal || !targetKcal) return meals;
+    const ratio = targetKcal / currentKcal;
+    // Calibrate proportionally if off by more than 8%
+    if (ratio >= 0.92 && ratio <= 1.08) return meals;
+    return meals.map((m) => ({
+      ...m,
+      items: m.items.map((it) => {
+        const food = FOODS.find((f) => f.id === it.foodId);
+        const step = food && food.unitGrams ? food.unitGrams : 10;
+        const scaled = Math.max(step, Math.round((it.grams * ratio) / step) * step);
+        return { ...it, grams: scaled };
+      }),
+    }));
+  }
+
   async function generateDietWithGemini(apiKey) {
     const p = state.profile;
     const t = computeTargets(p);
     const catalogIds = FOODS.map((f) => `${f.id} (${f.name})`).join(', ');
 
-    const prompt = `Monte uma dieta diária de 3 a 4 refeições para um homem (${p.age} anos, ${p.height}cm, ${p.weight}kg, ${p.bf}% BF) com meta aproximada de ${t.kcal} kcal, ${t.protein}g proteína, ${t.carbs}g carboidratos, ${t.fat}g gorduras, priorizando carnes, ovos, frutas e tubérculos para vitalidade, energia e suporte natural à testosterona (Zinco, Magnésio, B12, Potássio).
+    const prompt = `Monte uma dieta diária de 3 a 4 refeições para um homem (${p.age} anos, ${p.height}cm, ${p.weight}kg, ${p.bf}% BF) com meta aproximada de ${t.kcal} kcal, ${t.protein}g proteína, ${t.carbs}g carboidratos, ${t.fat}g gorduras, priorizando carnes, ovos, frutas e tubérculos para virilidade, saúde e suporte natural à testosterona (Zinco, Magnésio, B12, Potássio).
 Use APENAS foodIds desta lista: ${catalogIds}.
 Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...","items":[{"foodId":"...","grams":200}]}]}`;
 
@@ -491,18 +509,20 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
     const parsed = JSON.parse(cleaned);
     const validIds = new Set(FOODS.map((f) => f.id));
 
-    const meals = (parsed.meals || []).map((m) => ({
+    const rawMeals = (parsed.meals || []).map((m) => ({
       name: m.name || 'Refeição',
       items: (m.items || []).filter((it) => validIds.has(it.foodId) && Number(it.grams) > 0),
     })).filter((m) => m.items.length > 0);
 
-    if (meals.length === 0) {
+    if (rawMeals.length === 0) {
       throw new Error('A IA não retornou alimentos válidos do catálogo');
     }
 
+    const meals = calibrateMealsToTarget(rawMeals, t.kcal);
+
     return {
       source: 'gemini',
-      note: parsed.note || 'Plano montado com Gemini 2.5 Flash.',
+      note: parsed.note || 'Plano montado com Gemini IA e calibrado para sua meta.',
       meals,
     };
   }
