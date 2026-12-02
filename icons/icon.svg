@@ -1,5 +1,30 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#181614"/>
-  <path d="M148 128h216v58H214v56h126v56H214v86h-66V128z" fill="#F59E0B"/>
-  <circle cx="356" cy="356" r="36" fill="#22C55E"/>
+  <rect width="512" height="512" rx="112" fill="#EA580C"/>
+  <!-- Outer black solar ring -->
+  <circle cx="256" cy="256" r="214" fill="none" stroke="#0B0A09" stroke-width="14"/>
+  <!-- 8 Long Hellenic Rays -->
+  <g fill="#FACC15" stroke="#0B0A09" stroke-width="10" stroke-linejoin="round">
+    <polygon points="256,54 278,164 234,164"/>
+    <polygon points="256,458 278,348 234,348"/>
+    <polygon points="54,256 164,234 164,278"/>
+    <polygon points="458,256 348,234 348,278"/>
+    <polygon points="113,113 206,176 176,206"/>
+    <polygon points="399,399 306,336 336,306"/>
+    <polygon points="399,113 336,206 306,176"/>
+    <polygon points="113,399 176,306 206,336"/>
+  </g>
+  <!-- 8 Secondary Short Rays -->
+  <g fill="#FACC15" stroke="#0B0A09" stroke-width="8" stroke-linejoin="round">
+    <polygon points="178,76 230,170 202,182"/>
+    <polygon points="334,76 310,182 282,170"/>
+    <polygon points="436,178 342,230 330,202"/>
+    <polygon points="436,334 330,310 342,282"/>
+    <polygon points="334,436 282,342 310,330"/>
+    <polygon points="178,436 202,330 230,342"/>
+    <polygon points="76,334 170,282 182,310"/>
+    <polygon points="76,178 182,202 170,230"/>
+  </g>
+  <!-- Inner geometric halo + sun core -->
+  <circle cx="256" cy="256" r="102" fill="#FACC15" stroke="#0B0A09" stroke-width="12"/>
+  <circle cx="256" cy="256" r="76" fill="#FACC15" stroke="#0B0A09" stroke-width="10"/>
 </svg>

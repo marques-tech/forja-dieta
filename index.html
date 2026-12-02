@@ -3,28 +3,28 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>FORJA — Dieta & Virilidade Masculina</title>
-  <meta name="description" content="App pessoal de dieta baseada em carnes, ovos, frutas e tubérculos com estimativa de micronutrientes, suporte Testo & DHT, esportes, suplementos e gerador de dieta com IA." />
-  <meta name="theme-color" content="#141210" />
+  <title>APOLO — Dieta, Virilidade & DHT</title>
+  <meta name="description" content="APOLO — App pessoal de dieta baseada em carnes, ovos, frutas e tubérculos com estimativa de micronutrientes, índice Testo & DHT, esportes, suplementos e IA." />
+  <meta name="theme-color" content="#0B0A09" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="FORJA" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
-  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-title" content="APOLO" />
+  <link rel="manifest" href="./manifest.webmanifest?v=8" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg?v=8" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png?v=8" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=7" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=8" />
 </head>
 <body>
   <div class="app-shell">
     <!-- Top Bar -->
     <header class="top-bar">
       <div class="brand">
-        <span class="brand-badge">F</span>
+        <img src="./icons/icon.svg?v=8" alt="Logo APOLO" class="brand-logo" width="40" height="40" />
         <div>
-          <h1 class="app-title">FORJA</h1>
+          <h1 class="app-title">APOLO</h1>
           <p class="app-sub">Carnes · Ovos · Frutas · Tubérculos</p>
         </div>
       </div>
@@ -419,7 +419,7 @@
         <button id="api-close" class="icon-btn-sm" type="button" aria-label="Fechar">✕</button>
       </div>
       <p class="body-text" style="margin-bottom:12px;">
-        O FORJA já monta dietas automaticamente no <strong>Modo Local</strong>. Se quiser que o <strong>Gemini 3.8 Flash</strong> monte cardápios personalizados, cole sua chave gratuita do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> (salva apenas em <code>sessionStorage</code>).
+        O <strong>APOLO</strong> já monta dietas automaticamente no <strong>Modo Local</strong>. Se quiser que o <strong>Gemini 3.8 Flash</strong> monte cardápios personalizados, cole sua chave gratuita do <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a> (salva apenas em <code>sessionStorage</code>).
       </p>
       <form id="api-form" class="profile-form">
         <div class="field">
@@ -436,7 +436,7 @@
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./foods.js?v=7"></script>
-  <script src="./app.js?v=7"></script>
+  <script src="./foods.js?v=8"></script>
+  <script src="./app.js?v=8"></script>
 </body>
 </html>

@@ -1,14 +1,14 @@
 {
   "id": "/forja-dieta/",
-  "name": "FORJA — Dieta & Virilidade Masculina",
-  "short_name": "FORJA",
-  "description": "App pessoal de dieta baseada em carnes, ovos, frutas e tubérculos com estimativa de micronutrientes e gerador de dieta com IA.",
+  "name": "APOLO — Dieta, Virilidade & DHT",
+  "short_name": "APOLO",
+  "description": "App pessoal de dieta baseada em carnes, ovos, frutas e tubérculos com estimativa de micronutrientes, índice Testo & DHT, esportes, suplementos e IA.",
   "start_url": "/forja-dieta/",
   "scope": "/forja-dieta/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#141210",
-  "theme_color": "#141210",
+  "background_color": "#0B0A09",
+  "theme_color": "#0B0A09",
   "lang": "pt-BR",
   "icons": [
     {
