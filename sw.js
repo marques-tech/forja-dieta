@@ -1,4 +1,4 @@
-const CACHE_NAME = 'apolo-v8';
+const CACHE_NAME = 'apolo-v9';
 const ASSETS = [
   './',
   './index.html',

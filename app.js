@@ -124,7 +124,15 @@
   }
 
   function getApiKey() {
-    return (sessionStorage.getItem(API_SESSION_KEY) || '').trim();
+    const local = (localStorage.getItem(API_SESSION_KEY) || '').trim();
+    if (local) return local;
+    const sess = (sessionStorage.getItem(API_SESSION_KEY) || '').trim();
+    if (sess) {
+      localStorage.setItem(API_SESSION_KEY, sess);
+      sessionStorage.removeItem(API_SESSION_KEY);
+      return sess;
+    }
+    return '';
   }
 
   function updateAiBadge() {
@@ -284,12 +292,15 @@
       let grams = matchedFood.defaultGrams;
       const gMatch = norm.match(/(\d+(?:[.,]\d+)?)\s*(g|gr|gramas|ml)\b/);
       const kgMatch = norm.match(/(\d+(?:[.,]\d+)?)\s*kg\b/);
+      const halfMatch = /\b(meio|meia|1\/2)\b/.test(norm);
       const numMatch = norm.match(/\b(\d+(?:[.,]\d+)?)\b/);
 
       if (gMatch) {
         grams = Math.round(parseFloat(gMatch[1].replace(',', '.')));
       } else if (kgMatch) {
         grams = Math.round(parseFloat(kgMatch[1].replace(',', '.')) * 1000);
+      } else if (halfMatch && matchedFood.unitGrams) {
+        grams = Math.round(matchedFood.unitGrams * 0.5);
       } else if (numMatch) {
         const qty = parseFloat(numMatch[1].replace(',', '.'));
         if (matchedFood.unitGrams && qty <= 20) {
@@ -850,7 +861,11 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.className = `gram-chip ${g === food.defaultGrams ? 'active' : ''}`;
-      chip.textContent = food.unitGrams ? `${g / food.unitGrams} ${food.unitName} (${g}g)` : `${g}g`;
+      const qtyLabel = (q) => (q === 0.5 ? '½' : q === 1.5 ? '1½' : String(q));
+      const unitMetric = food.id === 'cafe-preto' ? 'ml' : 'g';
+      chip.textContent = food.unitGrams
+        ? `${qtyLabel(g / food.unitGrams)} ${food.unitName} (${g}${unitMetric})`
+        : `${g}g`;
       chip.addEventListener('click', () => {
         input.value = g;
         chips.querySelectorAll('.gram-chip').forEach((c) => c.classList.remove('active'));
@@ -1016,17 +1031,19 @@ Responda APENAS com JSON válido no formato: {"note":"...","meals":[{"name":"...
   document.getElementById('api-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const k = document.getElementById('api-key-input').value.trim();
-    if (k) sessionStorage.setItem(API_SESSION_KEY, k);
-    else sessionStorage.removeItem(API_SESSION_KEY);
-    updateAiBadge();
-    document.getElementById('api-backdrop').classList.add('hidden');
-    showToast(k ? 'Gemini IA conectado!' : 'Modo Local ativado');
-  });
-  document.getElementById('api-clear-btn').addEventListener('click', () => {
+    if (k) localStorage.setItem(API_SESSION_KEY, k);
+    else localStorage.removeItem(API_SESSION_KEY);
     sessionStorage.removeItem(API_SESSION_KEY);
     updateAiBadge();
     document.getElementById('api-backdrop').classList.add('hidden');
-    showToast('Voltou para Modo Local');
+    showToast(k ? 'Gemini IA salvo no dispositivo!' : 'Modo Local ativado');
+  });
+  document.getElementById('api-clear-btn').addEventListener('click', () => {
+    localStorage.removeItem(API_SESSION_KEY);
+    sessionStorage.removeItem(API_SESSION_KEY);
+    updateAiBadge();
+    document.getElementById('api-backdrop').classList.add('hidden');
+    showToast('Chave removida — Modo Local');
   });
 
   // Theme

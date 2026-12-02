@@ -139,7 +139,28 @@ window.FORJA_FOODS = [
     per100: { kcal: 304, protein: 0.3, carbs: 82.4, fat: 0, zinc: 0.2, magnesium: 2, vitB12: 0, iron: 0.4, potassium: 52, vitC: 0.5, vitD: 0 },
   },
 
-  // TUBÉRCULOS & RAÍZES
+  {
+    id: 'cafe-preto',
+    name: 'Café preto coado (1 copo am. ≈ 190ml)',
+    group: 'ovos',
+    aliases: ['cafe', 'cafe preto', 'cafezinho', 'copo de cafe', 'meio copo de cafe'],
+    unitGrams: 190,
+    unitName: 'copo am.',
+    defaultGrams: 190,
+    quickGrams: [95, 190, 285, 380],
+    per100: { kcal: 2, protein: 0.1, carbs: 0, fat: 0, zinc: 0.02, magnesium: 3, vitB12: 0, iron: 0.01, potassium: 49, vitC: 0, vitD: 0 },
+  },
+
+  // TUBÉRCULOS, RAÍZES & ARROZ
+  {
+    id: 'arroz-branco',
+    name: 'Arroz branco cozido',
+    group: 'tuberculos',
+    aliases: ['arroz', 'arroz branco', 'arroz cozido'],
+    defaultGrams: 200,
+    quickGrams: [100, 150, 200, 250, 300],
+    per100: { kcal: 128, protein: 2.5, carbs: 28.1, fat: 0.2, zinc: 0.5, magnesium: 12, vitB12: 0, iron: 0.2, potassium: 35, vitC: 0, vitD: 0 },
+  },
   {
     id: 'batata-doce',
     name: 'Batata-doce cozida / assada',
@@ -282,6 +303,15 @@ window.FORJA_FOODS = [
     defaultGrams: 150,
     quickGrams: [100, 150, 200],
     per100: { kcal: 32, protein: 0.7, carbs: 7.7, fat: 0.3, zinc: 0.14, magnesium: 13, vitB12: 0, iron: 0.41, potassium: 153, vitC: 58.8, vitD: 0 },
+  },
+  {
+    id: 'acai',
+    name: 'Açaí (polpa / tigela natural)',
+    group: 'frutas',
+    aliases: ['acai', 'tigela de acai', 'polpa de acai'],
+    defaultGrams: 200,
+    quickGrams: [100, 200, 300, 400, 500],
+    per100: { kcal: 110, protein: 1.5, carbs: 10.0, fat: 7.0, zinc: 0.5, magnesium: 28, vitB12: 0, iron: 1.5, potassium: 185, vitC: 2.0, vitD: 0 },
   },
   {
     id: 'agua-coco',
